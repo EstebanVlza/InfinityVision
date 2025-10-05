@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visor de Mapas SAR RGB</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.95;
+        }
+        
+        .upload-section {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+        
+        .drop-zone {
+            border: 3px dashed #3498db;
+            border-radius: 15px;
+            padding: 60px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        
+        .drop-zone:hover {
+            border-color: #2c3e50;
+            background: linear-gradient(135deg, #e0e5ec 0%, #b8c6db 100%);
+            transform: scale(1.02);
+        }
+        
+        .drop-zone-icon {
+            font-size: 70px;
+            margin-bottom: 20px;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results {
+            display: none;
+        }
+        
+        .metadata-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        
+        .metadata-card h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+        
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .metadata-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .metadata-label {
+            font-weight: bold;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            opacity: 0.9;
+        }
+        
+        .metadata-value {
+            font-size: 1.3em;
+            font-weight: 600;
+        }
+        
+        .images-section {
+            margin-top: 30px;
+        }
+        
+        .section-title {
+            color: white;
+            font-size: 2em;
+            margin-bottom: 20px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .main-images {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .secondary-images {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 25px;
+        }
+        
+        .image-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+        
+        .image-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        
+        .image-card h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.4em;
+        }
+        
+        .image-description {
+            color: #7f8c8d;
+            font-size: 0.95em;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        
+        .image-card img {
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+        
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+        
+        .analysis-section {
+            margin-top: 30px;
+        }
+        
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .analysis-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .analysis-card h4 {
+            color: #2c3e50;
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+        
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .stat-row:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        
+        .stat-label {
+            color: #495057;
+            font-weight: 500;
+        }
+        
+        .stat-value {
+            color: #2c3e50;
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 25px;
+            background: #e9ecef;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 8px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.85em;
+            transition: width 0.8s ease;
+        }
+        
+        .feature-tag {
+            display: inline-block;
+            background: #3498db;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            margin: 5px;
+        }
+        
+        .feature-tag.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .info-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 15px;
+        }
+        
+        .info-box strong {
+            font-size: 1.2em;
+        }
+        
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            display: none;
+            box-shadow: 0 5px 20px rgba(231, 76, 60, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗺️ Generador de Mapas SAR</h1>
+            <p>Convierte datos Sentinel-1 en mapas visuales a color</p>
+        </div>
+        
+        <div class="upload-section">
+            <div class="drop-zone" id="dropZone">
+                <div class="drop-zone-icon">🛰️</div>
+                <div style="font-size: 1.3em; margin-bottom: 10px;">
+                    <strong>Arrastra tu archivo .zip aquí</strong>
+                </div>
+                <div style="color: #7f8c8d;">
+                    o haz click para seleccionar
+                </div>
+            </div>
+            <input type="file" id="fileInput" accept=".zip">
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="font-size: 1.2em; margin-bottom: 10px;"><strong>🎨 Generando mapas RGB...</strong></p>
+                <p style="color: #7f8c8d;">Procesando polarizaciones y creando composiciones de color</p>
+            </div>
+            
+            <div class="error" id="error"></div>
+        </div>
+        
+        <div class="results" id="results">
+            <div class="metadata-card">
+                <h3>📊 Información del Satélite</h3>
+                <div class="metadata-grid" id="metadataGrid"></div>
+            </div>
+            
+            <div class="images-section">
+                <h2 class="section-title">🎨 Mapas RGB Compuestos</h2>
+                <div class="main-images" id="mainImages"></div>
+                
+                <h2 class="section-title" style="margin-top: 40px;">📡 Polarizaciones Individuales</h2>
+                <div class="secondary-images" id="secondaryImages"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const error = document.getElementById('error');
+        
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.style.transform = 'scale(1.02)';
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.style.transform = 'scale(1)';
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.transform = 'scale(1)';
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.name.endsWith('.zip')) {
+                showError('Por favor selecciona un archivo .zip de Sentinel-1');
+                return;
+            }
+            uploadFile(file);
+        }
+        
+        function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            error.style.display = 'none';
+            
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                
+                if (data.error) {
+                    showError(data.error);
+                } else if (data.exito) {
+                    showResults(data);
+                } else {
+                    showError('Error desconocido al procesar');
+                }
+            })
+            .catch(err => {
+                loading.style.display = 'none';
+                showError('Error de conexión: ' + err.message);
+            });
+        }
+        
+        function showError(message) {
+            error.innerHTML = '❌ <strong>Error:</strong> ' + message;
+            error.style.display = 'block';
+        }
+        
+        function showResults(data) {
+            // Metadatos
+            const metadataGrid = document.getElementById('metadataGrid');
+            metadataGrid.innerHTML = `
+                <div class="metadata-item">
+                    <div class="metadata-label">🛰️ Satélite</div>
+                    <div class="metadata-value">${data.metadatos.satelite}</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">📅 Fecha</div>
+                    <div class="metadata-value">${data.metadatos.fecha_legible}</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">📡 Modo</div>
+                    <div class="metadata-value">${data.metadatos.modo}</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">📦 Producto</div>
+                    <div class="metadata-value">${data.metadatos.producto}</div>
+                </div>
+            `;
+            
+            // Imágenes RGB principales
+            const mainImages = document.getElementById('mainImages');
+            mainImages.innerHTML = '';
+            
+            if (data.imagen_rgb_falso_color) {
+                mainImages.innerHTML += `
+                    <div class="image-card">
+                        <h4>🎨 Composición Falso Color</h4>
+                        <p class="image-description">
+                            Combina VV y VH para resaltar diferentes tipos de terreno con colores vibrantes.
+                            Ideal para análisis de cambios y clasificación de cobertura.
+                        </p>
+                        <img src="data:image/png;base64,${data.imagen_rgb_falso_color}">
+                        <span class="badge">✨ Máximo contraste</span>
+                    </div>
+                `;
+            }
+            
+            if (data.imagen_rgb_natural) {
+                mainImages.innerHTML += `
+                    <div class="image-card">
+                        <h4>🌍 Composición Natural</h4>
+                        <p class="image-description">
+                            Colores más naturales similares a imágenes ópticas.
+                            Agua en azul, vegetación en verde, áreas urbanas en rojo.
+                        </p>
+                        <img src="data:image/png;base64,${data.imagen_rgb_natural}">
+                        <span class="badge">🌿 Vista realista</span>
+                    </div>
+                `;
+            }
+            
+            // Imágenes individuales secundarias
+            const secondaryImages = document.getElementById('secondaryImages');
+            secondaryImages.innerHTML = '';
+            
+            if (data.imagen_vv) {
+                secondaryImages.innerHTML += `
+                    <div class="image-card">
+                        <h4>📡 Polarización VV</h4>
+                        <p class="image-description">
+                            Vertical-Vertical. Mejor para detectar superficies lisas, agua, hielo y estructuras urbanas.
+                        </p>
+                        <img src="data:image/png;base64,${data.imagen_vv}">
+                        <span class="badge">💧 Agua y urbano</span>
+                    </div>
+                `;
+            }
+            
+            if (data.imagen_vh) {
+                secondaryImages.innerHTML += `
+                    <div class="image-card">
+                        <h4>📡 Polarización VH</h4>
+                        <p class="image-description">
+                            Vertical-Horizontal. Mejor para detectar vegetación, bosques y texturas complejas.
+                        </p>
+                        <img src="data:image/png;base64,${data.imagen_vh}">
+                        <span class="badge">🌲 Vegetación</span>
+                    </div>
+                `;
+            }
+            
+            results.style.display = 'block';
+            results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    </script>
+</body>
+</html>
